@@ -1,0 +1,35 @@
+{
+  "$schema": "https://pi.dev/schemas/models.json",
+  "_comment": "Pi Coding Agent 自定义 provider 配置示例. 把本文件复制为 ~/.pi/agent/models.json 后填实际值.",
+  "providers": [
+    {
+      "name": "newapi-anthropic",
+      "type": "anthropic",
+      "baseUrl": "http://<NEWAPI_HOST>:<PORT>",
+      "apiKey": "${ANTHROPIC_API_KEY}",
+      "models": [
+        {
+          "id": "GLM-5.1-AWQ-4bit",
+          "name": "GLM-5.1-AWQ-4bit",
+          "contextWindow": 32768,
+          "maxOutputTokens": 8192
+        }
+      ]
+    },
+    {
+      "_example": "如果中转站是 OpenAI 协议 (例如 New API / OneAPI 走 /v1/chat/completions), 用 type: openai",
+      "name": "newapi-openai",
+      "type": "openai",
+      "baseUrl": "http://<NEWAPI_HOST>:<PORT>/v1",
+      "apiKey": "${OPENAI_API_KEY}",
+      "models": [
+        {
+          "id": "GLM-5.1-AWQ-4bit",
+          "name": "GLM-5.1-AWQ-4bit",
+          "contextWindow": 32768,
+          "maxOutputTokens": 8192
+        }
+      ]
+    }
+  ]
+}

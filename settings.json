@@ -1,0 +1,12 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.json",
+  "_comment": "Pi Coding Agent 全局设置. install_settings.bat 会把本文件拷到 %USERPROFILE%/.pi/agent/settings.json",
+  "defaultProvider": "anthropic",
+  "defaultModel": "GLM-5.1-AWQ-4bit",
+  "defaultMode": "acceptEdits",
+  "enableInstallTelemetry": false,
+  "compaction": {
+    "enabled": true,
+    "auto": true
+  }
+}

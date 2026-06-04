@@ -1,4 +1,4 @@
-﻿# 启动.ps1 - Claude Code 气隙部署 PowerShell 入口
+# 启动.ps1 - Pi Coding Agent 气隙部署 PowerShell 入口
 # 适用: Windows 10 + PowerShell 5.1 (默认配置,无任何依赖)
 #
 # 用法 1 (在 PowerShell 中):
@@ -33,14 +33,6 @@ if ([string]::IsNullOrEmpty($ScriptDir)) {
 Set-Location -LiteralPath $ScriptDir
 
 # ---- 3. 健康检查 (给清晰的错误信息,而不是黑屏一闪) ----
-if (-not (Test-Path -LiteralPath (Join-Path $ScriptDir 'claude.exe'))) {
-    Write-Host '[ERROR] claude.exe 不存在: ' -NoNewline -ForegroundColor Red
-    Write-Host (Join-Path $ScriptDir 'claude.exe')
-    Write-Host '        请先把 claude.exe (239MB) 放到本目录'
-    Write-Host '        下载地址见 README.md 第 3 节 获取大文件'
-    Read-Host '按 Enter 退出'
-    exit 1
-}
 if (-not (Test-Path -LiteralPath (Join-Path $ScriptDir '.env'))) {
     Write-Host '[ERROR] .env 不存在' -ForegroundColor Red
     Write-Host '        Copy-Item .env.template .env; notepad .env'
@@ -52,11 +44,22 @@ if (-not (Test-Path -LiteralPath (Join-Path $ScriptDir 'run.bat'))) {
     Read-Host '按 Enter 退出'
     exit 1
 }
+# 检查 pi 是否在 PATH (给清晰的提示,而不是黑屏)
+$piCmd = Get-Command pi -ErrorAction SilentlyContinue
+if (-not $piCmd) {
+    Write-Host '[ERROR] pi 不在 PATH' -ForegroundColor Red
+    Write-Host '        请先跑 setup.bat 装包, 或在命令行:'
+    Write-Host '        npm install -g @earendil-works/pi-coding-agent'
+    Read-Host '按 Enter 退出'
+    exit 1
+}
 
 # ---- 4. 转发参数给 run.bat (用 Start-Process 数组形式,避免转义问题) ----
 $cmdArgs = @('/d', '/c', 'run.bat') + $args
 Write-Host ''
-Write-Host '[INFO] 正在启动 Claude Code (命令行解释器模式) ...'
+Write-Host '[INFO] 正在启动 Pi Coding Agent ...'
+Write-Host '[INFO] pi 路径: ' -NoNewline
+Write-Host $piCmd.Source
 Write-Host '[INFO] 工作目录: ' -NoNewline
 Write-Host $ScriptDir
 Write-Host ''

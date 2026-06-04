@@ -1,13 +1,12 @@
 @echo off
-chcp 65001 >nul
-setlocal EnableDelayedExpansion
-
 REM ====================================================
-REM   Claude Code 气隙启动器
+REM   Pi Coding Agent 气隙启动器
 REM   - 加载 .env 配置
 REM   - 强制注入气隙隔离变量 (即使 .env 没设也保证安全)
-REM   - 启动 claude.exe
+REM   - 启动 pi CLI
 REM ====================================================
+chcp 65001 >nul
+setlocal EnableDelayedExpansion
 
 REM ---- 1. 加载 .env ----
 if not exist "%~dp0.env" (
@@ -35,14 +34,23 @@ if "!ANTHROPIC_MODEL!"=="" (
   exit /b 1
 )
 
-REM ---- 3. 强制气隙隔离 (硬编码兜底,确保即使 .env 漏配也不触网) ----
-REM     只保留官方文档明确支持的开关,其他瞎写的变量名 Claude Code 不认
-set DISABLE_AUTOUPDATER=1
-set DISABLE_FEEDBACK_COMMAND=1
-set DISABLE_ERROR_REPORTING=1
-set DISABLE_TELEMETRY=1
-set CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
-set DO_NOT_TRACK=1
+REM ---- 3. 强制气隙隔离 (Pi 原生开关,硬编码兜底) ----
+set PI_OFFLINE=1
+set PI_SKIP_VERSION_CHECK=1
+set PI_TELEMETRY=0
 
-REM ---- 4. 启动 Claude Code ----
-"%~dp0claude.exe" %*
+REM ---- 4. 检查 pi 是否在 PATH ----
+where pi >nul 2>nul
+if %ERRORLEVEL% neq 0 (
+  echo [ERROR] 'pi' 不在 PATH. 请先跑 setup.bat 装包
+  echo         或在 PowerShell: npm install -g @earendil-works/pi-coding-agent
+  exit /b 1
+)
+
+REM ---- 5. 启动 Pi Coding Agent ----
+echo [INFO] Pi Coding Agent 启动
+echo [INFO] 目标: !ANTHROPIC_BASE_URL!  模型: !ANTHROPIC_MODEL!
+echo [INFO] 气隙开关: PI_OFFLINE=!PI_OFFLINE!  PI_SKIP_VERSION_CHECK=!PI_SKIP_VERSION_CHECK!  PI_TELEMETRY=!PI_TELEMETRY!
+echo.
+
+pi %*
