@@ -41,35 +41,46 @@ $PauseIfInteractive = {
     }
 }
 
+# .env 不存在: 这是结构性问题 (脚本就没法加载 env), 阻断并提示
 if (-not (Test-Path -LiteralPath (Join-Path $ScriptDir '.env'))) {
     Write-Host '[ERROR] .env 不存在' -ForegroundColor Red
     Write-Host '        Copy-Item .env.template .env; notepad .env'
     & $PauseIfInteractive
     exit 1
 }
+# run.bat 不存在: 脚本没意义, 阻断
 if (-not (Test-Path -LiteralPath (Join-Path $ScriptDir 'run.bat'))) {
     Write-Host '[ERROR] run.bat 不存在,启动中止' -ForegroundColor Red
     & $PauseIfInteractive
     exit 1
 }
-# 检查 pi 是否在 PATH (给清晰的提示,而不是黑屏)
+# 检查 pi/claude 是否在 PATH (WARN 而非 FATAL)
+# 设计原则: CLI 进程找不到是 CLI 自己的事, 不在外层脚本替代报错
 $piCmd = Get-Command pi -ErrorAction SilentlyContinue
-if (-not $piCmd) {
-    Write-Host '[ERROR] pi 不在 PATH' -ForegroundColor Red
+$claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
+if (-not $piCmd -and -not $claudeCmd) {
+    Write-Host '[ERROR] pi 和 claude 都不在 PATH' -ForegroundColor Red
     Write-Host '        请先跑 setup.bat 装包, 或在命令行:'
     Write-Host '        npm install -g @earendil-works/pi-coding-agent'
     & $PauseIfInteractive
     exit 1
 }
+if ($piCmd) {
+    Write-Host ('[INFO] 目标 CLI: pi (路径: ' + $piCmd.Source + ')')
+} elseif ($claudeCmd) {
+    Write-Host ('[INFO] 目标 CLI: claude (路径: ' + $claudeCmd.Source + ')')
+}
 
 # ---- 4. 转发参数给 run.bat (用 Start-Process 数组形式,避免转义问题) ----
 $cmdArgs = @('/d', '/c', 'run.bat') + $args
 Write-Host ''
-Write-Host '[INFO] 正在启动 Pi Coding Agent ...'
-Write-Host '[INFO] pi 路径: ' -NoNewline
-Write-Host $piCmd.Source
-Write-Host '[INFO] 工作目录: ' -NoNewline
-Write-Host $ScriptDir
+Write-Host '[INFO] 正在启动 Coding Agent ...'
+if ($piCmd) {
+    Write-Host ('[INFO] 目标 CLI: pi (路径: ' + $piCmd.Source + ')')
+} elseif ($claudeCmd) {
+    Write-Host ('[INFO] 目标 CLI: claude (路径: ' + $claudeCmd.Source + ')')
+}
+Write-Host ('[INFO] 工作目录: ' + $ScriptDir)
 Write-Host ''
 
 # 显式调用命令行解释器解释 .bat, -Wait 等 run.bat 退出, -PassThru 拿退出码
