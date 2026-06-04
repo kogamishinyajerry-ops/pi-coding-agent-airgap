@@ -1,4 +1,4 @@
-# 启动.ps1 - Pi Coding Agent 气隙部署 PowerShell 入口
+﻿# 启动.ps1 - Pi Coding Agent 气隙部署 PowerShell 入口
 # 适用: Windows 10 + PowerShell 5.1 (默认配置,无任何依赖)
 #
 # 用法 1 (在 PowerShell 中):
@@ -33,15 +33,23 @@ if ([string]::IsNullOrEmpty($ScriptDir)) {
 Set-Location -LiteralPath $ScriptDir
 
 # ---- 3. 健康检查 (给清晰的错误信息,而不是黑屏一闪) ----
+# Read-Host 在非交互式下 (管道/重定向/计划任务) 抛 PSInvalidOperationException
+# 用 [Environment]::UserInteractive 守护, 非交互模式直接 exit
+$PauseIfInteractive = {
+    if ([Environment]::UserInteractive) {
+        try { $null = Read-Host '按 Enter 退出' } catch { }
+    }
+}
+
 if (-not (Test-Path -LiteralPath (Join-Path $ScriptDir '.env'))) {
     Write-Host '[ERROR] .env 不存在' -ForegroundColor Red
     Write-Host '        Copy-Item .env.template .env; notepad .env'
-    Read-Host '按 Enter 退出'
+    & $PauseIfInteractive
     exit 1
 }
 if (-not (Test-Path -LiteralPath (Join-Path $ScriptDir 'run.bat'))) {
     Write-Host '[ERROR] run.bat 不存在,启动中止' -ForegroundColor Red
-    Read-Host '按 Enter 退出'
+    & $PauseIfInteractive
     exit 1
 }
 # 检查 pi 是否在 PATH (给清晰的提示,而不是黑屏)
@@ -50,7 +58,7 @@ if (-not $piCmd) {
     Write-Host '[ERROR] pi 不在 PATH' -ForegroundColor Red
     Write-Host '        请先跑 setup.bat 装包, 或在命令行:'
     Write-Host '        npm install -g @earendil-works/pi-coding-agent'
-    Read-Host '按 Enter 退出'
+    & $PauseIfInteractive
     exit 1
 }
 

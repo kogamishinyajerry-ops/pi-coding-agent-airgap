@@ -1,0 +1,22 @@
+# ============================================================
+# .gitattributes - 显式声明文件行尾 (避免 core.autocrlf 误转)
+# 关键点: .bat / .ps1 入库时强制 CRLF (Windows 必需)
+#         .json / .md 入库时强制 LF (跨平台规范)
+#         *.ps1 保留 UTF-8 BOM (PowerShell 5.1 兼容)
+# ============================================================
+
+# Windows 脚本: 强制 CRLF 入库
+*.bat      text eol=crlf
+*.cmd      text eol=crlf
+*.ps1      text eol=crlf
+
+# JSON / Markdown: 强制 LF 入库 (POSIX 规范)
+*.json     text eol=lf
+*.md       text eol=lf
+
+# 配置文件: LF
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# 明确声明: 即使 core.autocrlf=true, .bat/.ps1 仍以 CRLF 入库
+# 这样 git 仓库在任何 OS checkout 出来的都是预期行尾

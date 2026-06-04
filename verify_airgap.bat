@@ -63,35 +63,41 @@ if exist "%~dp0settings.json" (
 echo.
 
 REM ---- 5. 检查 .env 配置 ----
+REM   关键修复: 用 goto 跳出模式代替嵌套 if-else 块
+REM   原因: findstr 的 ">" 重定向在 if-else 块内会触发 cmd.exe 解析器 bug
+REM         (实测: .env 存在时也会跑 else 分支, 输出自相矛盾)
 echo [5/6] 检查 .env 配置...
-if exist "%~dp0.env" (
-  findstr /C:"ANTHROPIC_BASE_URL=http" "%~dp0.env" >nul 2>nul
-  if !ERRORLEVEL! neq 0 (
-    echo       [FAIL] ANTHROPIC_BASE_URL 未正确配置 (仍是 <NEWAPI_HOST> 占位)
-    set /a FAIL+=1
-  ) else (
-    echo       [OK] ANTHROPIC_BASE_URL 已配置
-  )
+if not exist "%~dp0.env" goto ENV_MISSING
 
-  findstr /C:"<YOUR_NEWAPI_KEY>" "%~dp0.env" >nul 2>nul
-  if !ERRORLEVEL! equ 0 (
-    echo       [FAIL] ANTHROPIC_API_KEY 仍是占位符
-    set /a FAIL+=1
-  ) else (
-    echo       [OK] ANTHROPIC_API_KEY 已配置
-  )
-
-  findstr /C:"PI_OFFLINE=1" "%~dp0.env" >nul 2>nul
-  if !ERRORLEVEL! equ 0 (
-    echo       [OK] Pi 原生气隙开关已配置
-    set /a PASS+=1
-  ) else (
-    echo       [WARN] 缺 PI_OFFLINE=1,run.bat 会强制注入兜底
-  )
-) else (
-  echo       [FAIL] .env 文件不存在
+findstr /C:"ANTHROPIC_BASE_URL=http" "%~dp0.env" 1>nul 2>nul
+if !ERRORLEVEL! neq 0 (
+  echo        [FAIL] ANTHROPIC_BASE_URL 未正确配置 (仍是 <NEWAPI_HOST> 占位)
   set /a FAIL+=1
+) else (
+  echo        [OK]   ANTHROPIC_BASE_URL 已配置
 )
+
+findstr /C:"<YOUR_NEWAPI_KEY>" "%~dp0.env" 1>nul 2>nul
+if !ERRORLEVEL! equ 0 (
+  echo        [FAIL] ANTHROPIC_API_KEY 仍是占位符
+  set /a FAIL+=1
+) else (
+  echo        [OK]   ANTHROPIC_API_KEY 已配置
+)
+
+findstr /C:"PI_OFFLINE=1" "%~dp0.env" 1>nul 2>nul
+if !ERRORLEVEL! equ 0 (
+  echo        [OK]   Pi 原生气隙开关已配置
+  set /a PASS+=1
+) else (
+  echo        [WARN] 缺 PI_OFFLINE=1,run.bat 会强制注入兜底
+)
+goto ENV_DONE
+
+:ENV_MISSING
+echo        [FAIL] .env 文件不存在
+set /a FAIL+=1
+:ENV_DONE
 echo.
 
 REM ---- 6. 检查外网隔离 (最关键) ----
